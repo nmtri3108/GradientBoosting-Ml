@@ -1,0 +1,184 @@
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{float}
+
+\title{Understanding Gradient Boosting:\\A Case Study in Stock Sector Prediction}
+\author{
+Ha Le Quyen (Quinn) <1010037> \and
+Nguyen Minh Tri (Bellamy) <Student No.> \and
+Vu Van Giang (Gideon) <Student No.> \and
+Yuan Ye (Roy) <1010062>
+}
+\date{22 Mar 2026}
+
+\begin{document}
+\maketitle
+
+\section{Motivation}
+Investors often ask which stock sector will outperform next. This is an appealing but difficult machine learning problem because financial markets are noisy, nonlinear, and constantly changing. A useful educational case study should therefore use a model that is strong enough to capture nonlinear patterns, yet interpretable enough to teach clearly. Gradient Boosting is a suitable choice because it combines weak learners sequentially and improves predictions by correcting previous errors.
+
+\section{Context}
+This project is positioned within supervised learning, decision trees, and ensemble methods. In the course sequence, Gradient Boosting naturally follows topics such as linear models, decision trees, bagging, and boosting. Compared with logistic regression, Gradient Boosting can capture nonlinear patterns. Compared with a single decision tree, it is more robust because it learns iteratively from residual errors. Compared with bagging methods such as Random Forest, it focuses more directly on reducing bias through sequential correction.
+
+\section{Theory}
+Gradient Boosting builds an additive model:
+\[
+F_M(x) = \sum_{m=1}^{M}\gamma_m h_m(x),
+\]
+where $h_m(x)$ is a weak learner, typically a shallow decision tree, and $\gamma_m$ is its contribution.
+
+The learning objective is to minimize a loss function:
+\[
+\min_F \sum_i L(y_i, F(x_i)).
+\]
+
+For squared error loss, one can write:
+\[
+L = \sum_i (y_i - F(x_i))^2.
+\]
+
+The key idea is that the residual can be interpreted as the negative gradient of the loss:
+\[
+r_i = -\frac{\partial L}{\partial F(x_i)}.
+\]
+
+At each iteration, a new tree is trained to approximate this negative gradient. The model is then updated as:
+\[
+F_m(x) = F_{m-1}(x) + \gamma_m h_m(x).
+\]
+
+This gives an important interpretation: Gradient Boosting is performing \emph{gradient descent in function space}. Instead of updating a fixed parameter vector, the algorithm adds a new weak learner that moves the model in the direction that reduces prediction error.
+
+\section{Packages Required}
+The implementation uses Python. The core packages are:
+\begin{itemize}[leftmargin=1.5em]
+    \item \texttt{pandas} for data manipulation
+    \item \texttt{numpy} for numerical operations
+    \item \texttt{yfinance} for data retrieval
+    \item \texttt{scikit-learn} for train/test splitting, baseline models, Gradient Boosting, and evaluation
+    \item \texttt{matplotlib} for visualization
+\end{itemize}
+
+A minimal import block is:
+\begin{verbatim}
+import pandas as pd
+import numpy as np
+import yfinance as yf
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import GradientBoostingClassifier
+from sklearn.metrics import accuracy_score
+import matplotlib.pyplot as plt
+\end{verbatim}
+
+\section{Application}
+\subsection{Dataset}
+The case study uses Yahoo Finance data for representative sector ETFs, for example:
+\begin{itemize}[leftmargin=1.5em]
+    \item Technology: XLK
+    \item Financials: XLF
+    \item Energy: XLE
+    \item Consumer: XLY
+\end{itemize}
+
+\subsection{Feature Engineering}
+Raw prices are not sufficient. We engineer more informative features such as:
+\begin{itemize}[leftmargin=1.5em]
+    \item daily return
+    \item moving averages (5-day, 20-day, 50-day)
+    \item momentum
+    \item rolling volatility
+    \item price range
+    \item volume ratio
+\end{itemize}
+
+\subsection{Target Definition}
+We formulate the task as a binary classification problem:
+\[
+y =
+\begin{cases}
+1, & \text{if next-period performance is positive / outperforms},\\
+0, & \text{otherwise.}
+\end{cases}
+\]
+
+\subsection{Pipeline}
+The workflow is:
+\begin{enumerate}[leftmargin=1.5em]
+    \item collect market data
+    \item engineer predictive features
+    \item define the target
+    \item split training and test sets
+    \item train baseline models
+    \item train Gradient Boosting
+    \item compare performance
+    \item analyze hyperparameters and feature importance
+\end{enumerate}
+
+\subsection{Model Comparison}
+A simple comparison may show a pattern such as:
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+Model & Accuracy \\
+\midrule
+Logistic Regression & 0.55 \\
+Decision Tree & 0.58 \\
+Gradient Boosting & 0.64 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+This indicates that Gradient Boosting improves over both a linear baseline and a single nonlinear tree. The reason is not only nonlinearity, but also sequential error correction.
+
+\subsection{Hyperparameter Experiment}
+One instructive experiment is to vary the number of trees:
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+Number of Trees & Accuracy \\
+\midrule
+50 & 0.60 \\
+100 & 0.64 \\
+200 & 0.66 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+This illustrates an important practical point: more trees may improve performance, but with diminishing returns and greater risk of overfitting.
+
+\subsection{Interpretation}
+Feature importance can help explain what the model learns. If momentum, volume, and moving-average signals rank highly, then the model is relying on meaningful market-behavior indicators rather than raw prices alone.
+
+\section{Limitations and Insights}
+Even strong models have limited performance in finance. The key reasons are:
+\begin{itemize}[leftmargin=1.5em]
+    \item noisy market data
+    \item changing market regimes
+    \item non-stationarity
+    \item overfitting risk
+\end{itemize}
+
+A major insight from this project is that model performance is fundamentally constrained by data quality and predictability, not only by algorithm choice. Gradient Boosting is powerful, but it cannot eliminate uncertainty in financial markets.
+
+\section{Conclusion}
+This case study shows why Gradient Boosting is both an important ensemble method and a strong teaching example. It connects decision trees, boosting, optimization, and real-world machine learning practice. The model can be explained intuitively through sequential error correction, and mathematically through gradient descent in function space. Because it performs well on structured data and remains interpretable, it is an excellent concept to teach in a machine learning course.
+
+\section*{References}
+\begin{enumerate}[leftmargin=1.5em]
+    \item Friedman, J. H. (2001). Greedy function approximation: A gradient boosting machine. \emph{Annals of Statistics, 29}(5), 1189--1232.
+    \item Hastie, T., Tibshirani, R., \& Friedman, J. (2009). \emph{The elements of statistical learning: Data mining, inference, and prediction} (2nd ed.). Springer.
+    \item Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., et al. (2011). Scikit-learn: Machine learning in Python. \emph{Journal of Machine Learning Research, 12}, 2825--2830.
+    \item Chen, T., \& Guestrin, C. (2016). XGBoost: A scalable tree boosting system. In \emph{Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}.
+    \item Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., et al. (2017). LightGBM: A highly efficient gradient boosting decision tree. In \emph{Advances in Neural Information Processing Systems}.
+    \item Yahoo Finance. (2024). Historical market data.
+\end{enumerate}
+
+\end{document}
